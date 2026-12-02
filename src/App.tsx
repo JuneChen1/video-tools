@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AnalyticsConsent from './components/AnalyticsConsent'
 import GifTab from './features/GifTab'
 import FrameTab from './features/FrameTab'
@@ -24,9 +24,17 @@ function App() {
   const [busyTool, setBusyTool] = useState<Tool | null>(null)
   const setGifBusy = useCallback((busy: boolean) => setBusyTool(busy ? 'gif' : null), [])
   const setTrimBusy = useCallback((busy: boolean) => setBusyTool(busy ? 'trim' : null), [])
+  const mainRef = useRef<HTMLElement>(null)
+
+  // 分頁只是用 hidden 藏起來，<video> 不會自己停；切換分頁時把被藏起來的影片暫停，避免背景繼續出聲
+  useEffect(() => {
+    for (const video of mainRef.current?.querySelectorAll('[hidden] video') ?? []) {
+      ;(video as HTMLVideoElement).pause()
+    }
+  }, [tab])
 
   return (
-    <main className="app">
+    <main className="app" ref={mainRef}>
       <header className="app-head">
         <div className="head-title">
           <h1>{m.siteTitle}</h1>
