@@ -85,8 +85,8 @@ describe('英文的單複數', () => {
   })
 
   it('不是影片的提示', () => {
-    expect(en.dropzone.rejected(1, 'a.png')).toContain('1 file that is not video:')
-    expect(en.dropzone.rejected(2, 'a.png, b.png')).toContain('2 files that are not video:')
+    expect(en.dropzone.rejected(1, 'a.png')).toContain('1 non-video file:')
+    expect(en.dropzone.rejected(2, 'a.png, b.png')).toContain('2 non-video files:')
   })
 })
 
