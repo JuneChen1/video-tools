@@ -19,6 +19,9 @@ export default function Dropzone({ tool, label, onFile }: Props) {
   const [rejected, setRejected] = useState<string[]>([])
   const [oversized, setOversized] = useState<string[]>([])
   const [tooMany, setTooMany] = useState(false)
+  // 拖曳進出的次數：滑過上傳區內部的圖示、文字時，會先對子元素觸發 dragenter、再對原本的元素觸發 dragleave，
+  // 單看 dragleave 會誤以為離開了。進入加一、離開減一，歸零才是真的離開
+  const dragDepth = useRef(0)
 
   // 在載入 ffmpeg 之前就檢查：不是影片、超過大小上限的檔案，不會進到處理流程
   function pick(list: FileList | null) {
@@ -44,13 +47,21 @@ export default function Dropzone({ tool, label, onFile }: Props) {
             inputRef.current?.click()
           }
         }}
+        onDragEnter={() => {
+          dragDepth.current++
+          setDragging(true)
+        }}
         onDragOver={(e) => {
           e.preventDefault()
           setDragging(true)
         }}
-        onDragLeave={() => setDragging(false)}
+        onDragLeave={() => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1)
+          if (dragDepth.current === 0) setDragging(false)
+        }}
         onDrop={(e) => {
           e.preventDefault()
+          dragDepth.current = 0
           setDragging(false)
           pick(e.dataTransfer.files)
         }}
