@@ -9,6 +9,8 @@ import './App.css'
 
 const TAB_IDS = ['gif', 'trim', 'frame'] as const satisfies readonly Tool[]
 type TabId = (typeof TAB_IDS)[number]
+const tabButtonId = (id: TabId) => `tab-${id}`
+const tabPanelId = (id: TabId) => `panel-${id}`
 
 // 語言名稱固定用該語言自己的寫法，不隨介面語言變動
 const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
@@ -32,6 +34,21 @@ function App() {
       ;(video as HTMLVideoElement).pause()
     }
   }, [tab])
+
+  // 分頁列的方向鍵操作（WAI-ARIA tabs 慣例）：左右移動、Home／End 跳到頭尾，移動後焦點跟著走
+  function onTabKeyDown(e: React.KeyboardEvent) {
+    const index = TAB_IDS.indexOf(tab)
+    const next =
+      e.key === 'ArrowRight' ? (index + 1) % TAB_IDS.length
+      : e.key === 'ArrowLeft' ? (index + TAB_IDS.length - 1) % TAB_IDS.length
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? TAB_IDS.length - 1
+      : null
+    if (next === null) return
+    e.preventDefault()
+    setTab(TAB_IDS[next])
+    document.getElementById(tabButtonId(TAB_IDS[next]))?.focus()
+  }
 
   return (
     <main className="app" ref={mainRef}>
@@ -60,12 +77,16 @@ function App() {
 
       <p className="hint privacy">{m.privacy}</p>
 
-      <nav className="tabs" role="tablist">
+      <nav className="tabs" role="tablist" onKeyDown={onTabKeyDown}>
         {TAB_IDS.map((id) => (
           <button
             key={id}
+            id={tabButtonId(id)}
             role="tab"
             aria-selected={tab === id}
+            aria-controls={tabPanelId(id)}
+            // 只有目前的分頁能用 Tab 鍵停留，其餘用方向鍵切換
+            tabIndex={tab === id ? 0 : -1}
             className={tab === id ? 'active' : ''}
             onClick={() => setTab(id)}
           >
@@ -75,14 +96,14 @@ function App() {
       </nav>
 
       {/* 分頁都保持掛載，切換時不會丟失已選的影片與處理中的進度 */}
-      <div hidden={tab !== 'gif'}>
+      <div role="tabpanel" id={tabPanelId('gif')} aria-labelledby={tabButtonId('gif')} hidden={tab !== 'gif'}>
         <GifTab otherBusy={busyTool === 'trim'} setBusy={setGifBusy} />
       </div>
-      <div hidden={tab !== 'trim'}>
+      <div role="tabpanel" id={tabPanelId('trim')} aria-labelledby={tabButtonId('trim')} hidden={tab !== 'trim'}>
         <TrimTab otherBusy={busyTool === 'gif'} setBusy={setTrimBusy} />
       </div>
       {/* 擷取畫面用瀏覽器本身的影片播放，不經過 ffmpeg，所以不受「一次只跑一個」的限制 */}
-      <div hidden={tab !== 'frame'}>
+      <div role="tabpanel" id={tabPanelId('frame')} aria-labelledby={tabButtonId('frame')} hidden={tab !== 'frame'}>
         <FrameTab />
       </div>
 
