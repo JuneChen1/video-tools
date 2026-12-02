@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { trackSaveResult, trackShareFailure, type Tool } from '../analyticsEvents'
 import { useI18n } from '../i18n'
 import { canShareFiles, shareFiles, toFiles, type NamedBlob } from '../utils/share'
@@ -15,12 +15,13 @@ interface Props {
  * 結果區右上角的按鈕：「分享」（支援時才顯示）與「下載」。
  * 手機（尤其是 iPhone）下載的檔案只會進「檔案 App」，要用分享選單才進得了相簿
  */
-export default function ResultActions({ tool, item, variant = 'primary' }: Props) {
+function ResultActions({ tool, item, variant = 'primary' }: Props) {
   const { m } = useI18n()
   const [failed, setFailed] = useState(false)
 
-  const files = toFiles([item])
-  const shareable = canShareFiles(files)
+  // 只在結果換了才重建 File 與重問瀏覽器能不能分享（呼叫端的 item 也要保持穩定，memo 才有效）
+  const files = useMemo(() => toFiles([item]), [item])
+  const shareable = useMemo(() => canShareFiles(files), [files])
 
   async function onShare() {
     setFailed(false)
@@ -53,3 +54,5 @@ export default function ResultActions({ tool, item, variant = 'primary' }: Props
     </div>
   )
 }
+
+export default memo(ResultActions)

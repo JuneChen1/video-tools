@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { trackFilesAdded, trackProcessStart } from '../analyticsEvents'
 import Dropzone from '../components/Dropzone'
 import ResultActions from '../components/ResultActions'
@@ -31,6 +31,36 @@ interface Capture {
 }
 
 /**
+ * 清單中的一張截圖。影片播放時外層會一直重繪（目前時間在變），用 memo 讓沒變的截圖不跟著重繪；
+ * 所以 capture 與 onRemove 都要保持穩定
+ */
+const CaptureItem = memo(function CaptureItem({
+  capture: c,
+  onRemove,
+}: {
+  capture: Capture
+  onRemove: (capture: Capture) => void
+}) {
+  const { m } = useI18n()
+  const item = useMemo(() => ({ name: c.name, blob: c.blob }), [c])
+  return (
+    <li>
+      <img src={c.url} alt={m.frame.timeLabel(c.time)} />
+      <span className="capture-info">
+        <strong className="num">{m.frame.timeLabel(c.time)}</strong>
+        <span className="num">
+          {c.width}×{c.height} · {formatSize(c.blob.size)}
+        </span>
+      </span>
+      <span className="capture-actions">
+        <ResultActions tool="frame" item={item} variant="plain" />
+        <button onClick={() => onRemove(c)}>{m.frame.remove}</button>
+      </span>
+    </li>
+  )
+})
+
+/**
  * 擷取畫面：用 <video> 播放到想要的位置，再畫到 canvas 存成圖片。
  * 完全在瀏覽器內完成，不需要載入 ffmpeg；缺點是只能擷取瀏覽器本身解得開的影片
  */
@@ -53,12 +83,23 @@ export default function FrameTab() {
 
   useEffect(() => () => urlsRef.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
-  function release(items: Capture[]) {
+  const release = useCallback((items: Capture[]) => {
     for (const item of items) {
       URL.revokeObjectURL(item.url)
       urlsRef.current = urlsRef.current.filter((u) => u !== item.url)
     }
-  }
+  }, [])
+
+  const removeCapture = useCallback(
+    (c: Capture) => {
+      release([c])
+      setCaptures((old) => old.filter((x) => x.id !== c.id))
+    },
+    [release],
+  )
+
+  // 整批分享用的清單：只在截圖增減時才重建
+  const shareItems = useMemo(() => captures.map((c) => ({ name: c.name, blob: c.blob })), [captures])
 
   function clearAll() {
     sessionRef.current++
@@ -224,32 +265,13 @@ export default function FrameTab() {
               <h2>
                 {m.frame.resultsTitle} <small className="num">{captures.length}</small>
               </h2>
-              <ShareHint items={captures.map((c) => ({ name: c.name, blob: c.blob }))} />
+              <ShareHint items={shareItems} />
             </div>
             <button onClick={clearAll}>{m.frame.clearAll}</button>
           </div>
           <ul className="capture-list">
             {[...captures].reverse().map((c) => (
-              <li key={c.id}>
-                <img src={c.url} alt={m.frame.timeLabel(c.time)} />
-                <span className="capture-info">
-                  <strong className="num">{m.frame.timeLabel(c.time)}</strong>
-                  <span className="num">
-                    {c.width}×{c.height} · {formatSize(c.blob.size)}
-                  </span>
-                </span>
-                <span className="capture-actions">
-                  <ResultActions tool="frame" item={{ name: c.name, blob: c.blob }} variant="plain" />
-                  <button
-                    onClick={() => {
-                      release([c])
-                      setCaptures((old) => old.filter((x) => x.id !== c.id))
-                    }}
-                  >
-                    {m.frame.remove}
-                  </button>
-                </span>
-              </li>
+              <CaptureItem key={c.id} capture={c} onRemove={removeCapture} />
             ))}
           </ul>
         </section>
