@@ -45,6 +45,8 @@ export default function FrameTab() {
   const nextId = useRef(1)
   // 正在擷取中（非同步），避免連點時重複執行
   const capturingRef = useRef(false)
+  // 每次清空（換影片、重新選擇）就加一；擷取開始時記下，非同步完成後若已不同，代表影片換了，結果要丟掉
+  const sessionRef = useRef(0)
   // 目前畫面上每一張的網址，離開頁面時一併釋放
   const urlsRef = useRef<string[]>([])
   const sourceUrl = useObjectUrl(file)
@@ -59,6 +61,7 @@ export default function FrameTab() {
   }
 
   function clearAll() {
+    sessionRef.current++
     release(captures)
     setCaptures([])
   }
@@ -68,6 +71,7 @@ export default function FrameTab() {
     // 擷取中（等 seeked、toBlob）再按一次要忽略，否則上限檢查用的是舊的張數，連點會超過 MAX_CAPTURES
     if (!file || !video || video.videoWidth === 0 || captures.length >= MAX_CAPTURES || capturingRef.current) return
     capturingRef.current = true
+    const session = sessionRef.current
     try {
       // 剛拖曳過進度條時，等畫面真的換好再擷取，不然會拍到上一個位置。
       // seeked 一直沒來（例如影片出錯）也不能永遠卡住，所以設逾時
@@ -92,7 +96,8 @@ export default function FrameTab() {
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, MIME[format], format === 'jpeg' ? JPEG_QUALITY : undefined),
       )
-      if (!blob) return
+      // 等待期間使用者按了「重新選擇」或換了影片：這張屬於舊影片，不加進清單（還沒建網址，不需釋放）
+      if (!blob || session !== sessionRef.current) return
       trackProcessStart({ tool: 'frame', format })
       const url = URL.createObjectURL(blob)
       urlsRef.current.push(url)
