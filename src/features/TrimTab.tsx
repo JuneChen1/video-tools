@@ -15,7 +15,7 @@ import {
   trimOutput,
   type TrimMode,
 } from '../utils/ffmpegArgs'
-import { baseName, extensionOf, formatDuration, formatSize } from '../utils/video'
+import { baseName, extensionOf, formatDuration, formatSize, VideoError } from '../utils/video'
 import { useObjectUrl, useVideoJob } from './hooks'
 
 const MODES: TrimMode[] = ['fast', 'precise']
@@ -39,6 +39,8 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
   const [videoSeconds, setVideoSeconds] = useState<number | null>(null)
   // 這一次結果的檔名（副檔名依當時選的方式決定，之後改選項不該影響已產生的結果）
   const [outputName, setOutputName] = useState('')
+  // 這一次實際用的方式：失敗時要看「當時」是不是快速，不是現在選的
+  const [runMode, setRunMode] = useState<TrimMode>('fast')
   const videoRef = useRef<HTMLVideoElement>(null)
   const job = useVideoJob('trim', setBusy)
   const sourceUrl = useObjectUrl(file)
@@ -48,12 +50,17 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
   const startSeconds = start.trim() === '' ? 0 : Number(start)
   const endSeconds = endAuto || end.trim() === '' ? null : Number(end)
   const valid = isValidTrimRange(startSeconds, endSeconds)
+  // 快速方式是直接複製影像（不重新編碼），某些格式與編碼放不進輸出容器會失敗；提示改用精準方式。
+  // 已經改選精準就不用再提示
+  const suggestPrecise =
+    job.error instanceof VideoError && job.error.code === 'processFailed' && runMode === 'fast' && mode === 'fast'
 
   function startJob() {
     if (!file || !valid) return
     const output = trimOutput(extensionOf(file.name), mode)
     const duration = trimDuration(startSeconds, endSeconds)
     setOutputName(`${baseName(file.name)}_trimmed.${output.ext}`)
+    setRunMode(mode)
     trackProcessStart({ tool: 'trim', mode })
     void job.run({
       file,
@@ -216,6 +223,7 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
           </div>
           {job.progress && <Progress progress={job.progress} />}
           {job.error !== null && <p className="error rejected">{describeError(job.error, m)}</p>}
+          {suggestPrecise && <p className="hint">{m.trim.fastFailedHint}</p>}
         </section>
       )}
 

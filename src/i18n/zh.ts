@@ -76,6 +76,7 @@ export const zh = {
     preciseNote:
       '精準：起點與終點都很準確，但速度較慢，片段越長要等越久。',
     rangeInvalid: '終點必須大於起點。',
+    fastFailedHint: '快速方式不會重新編碼，有些影片的格式或編碼無法直接剪出來。請改選「精準」方式再試一次。',
     start: '剪輯影片',
     resultTitle: '結果',
     sizeLabel: '檔案大小',

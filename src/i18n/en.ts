@@ -80,6 +80,8 @@ export const en: Messages = {
     preciseNote:
       'Precise: the start and end are exact, but it is slower. The longer the clip, the longer you wait.',
     rangeInvalid: 'The end must be later than the start.',
+    fastFailedHint:
+      'Fast mode does not re-encode, so some videos cannot be cut this way. Switch the method to Precise and try again.',
     start: 'Trim video',
     resultTitle: 'Result',
     sizeLabel: 'File size',
