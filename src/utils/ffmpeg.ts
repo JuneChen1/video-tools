@@ -62,13 +62,25 @@ async function download(
   return URL.createObjectURL(new Blob([body], { type: mime }))
 }
 
+/**
+ * 取得（必要時下載）核心檔案的 blob 網址，成功後整個頁面共用。
+ * 注意：進行中的 promise 綁定的是「第一次呼叫」的 signal 與 onProgress，後來的呼叫只是等同一個結果。
+ * 這靠兩件事才安全：引擎一次只跑一個工作（上層一次只允許一個分頁處理）；
+ * 取消會讓下載 reject，下面的 catch 立刻清掉 coreUrls，下一次呼叫就會用自己的 signal 重新下載
+ */
 function loadCoreUrls(onProgress: (p: JobProgress) => void, signal: AbortSignal): Promise<CoreUrls> {
   coreUrls ??= (async () => {
     const report = (ratio: number) => onProgress({ stage: 'download', ratio })
     report(0)
     const coreURL = await download(CORE_JS, 'text/javascript', 120_000, () => {}, signal)
-    const wasmURL = await download(CORE_WASM, 'application/wasm', WASM_BYTES, report, signal)
-    return { coreURL, wasmURL }
+    try {
+      const wasmURL = await download(CORE_WASM, 'application/wasm', WASM_BYTES, report, signal)
+      return { coreURL, wasmURL }
+    } catch (error) {
+      // wasm 失敗或被取消時，這份 JS 的網址不會有人拿去用，先釋放，重試時才不會一直累積
+      URL.revokeObjectURL(coreURL)
+      throw error
+    }
   })().catch((error) => {
     coreUrls = null // 失敗或被取消時，下次重新下載
     throw error
