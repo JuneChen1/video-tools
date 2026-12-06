@@ -82,6 +82,8 @@ export const ja: Messages = {
     fastFailedHint:
       '高速方式は再エンコードしないため、動画によってはこの方法でカットできないことがあります。方式を「正確」に切り替えて、もう一度お試しください。',
     start: 'カットする',
+    previewRange: '選択範囲をプレビュー',
+    previewStop: 'プレビューを停止',
     resultTitle: '結果',
     sizeLabel: 'ファイルサイズ',
   },

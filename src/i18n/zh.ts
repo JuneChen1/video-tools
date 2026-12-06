@@ -78,6 +78,8 @@ export const zh = {
     rangeInvalid: '終點必須大於起點。',
     fastFailedHint: '快速方式不會重新編碼，有些影片的格式或編碼無法直接剪出來。請改選「精準」方式再試一次。',
     start: '剪輯影片',
+    previewRange: '預覽選取範圍',
+    previewStop: '停止預覽',
     resultTitle: '結果',
     sizeLabel: '檔案大小',
   },

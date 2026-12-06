@@ -83,6 +83,8 @@ export const en: Messages = {
     fastFailedHint:
       'Fast mode does not re-encode, so some videos cannot be cut this way. Switch the method to Precise and try again.',
     start: 'Trim video',
+    previewRange: 'Preview selection',
+    previewStop: 'Stop preview',
     resultTitle: 'Result',
     sizeLabel: 'File size',
   },

@@ -17,6 +17,7 @@ import {
 } from '../utils/ffmpegArgs'
 import { baseName, extensionOf, formatDuration, formatSize, VideoError } from '../utils/video'
 import { useObjectUrl, useVideoJob } from './hooks'
+import { useRangePreview } from './useRangePreview'
 
 const MODES: TrimMode[] = ['fast', 'precise']
 
@@ -45,6 +46,7 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
   const job = useVideoJob('trim', setBusy)
   const sourceUrl = useObjectUrl(file)
   const resultUrl = useObjectUrl(job.result)
+  const preview = useRangePreview(videoRef)
 
   const running = job.progress !== null
   const startSeconds = start.trim() === '' ? 0 : Number(start)
@@ -73,6 +75,8 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
   }
 
   function setCurrentTime(set: (value: string) => void, max: number | null) {
+    // 預覽中按「用目前播放位置」：停下來，範圍改了就不該繼續播舊的範圍
+    preview.stop()
     const now = Math.round((videoRef.current?.currentTime ?? 0) * 10) / 10
     set(clampSecondsInput(String(now), max))
   }
@@ -109,6 +113,7 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
             <button
               disabled={running}
               onClick={() => {
+                preview.stop()
                 job.reset()
                 setFile(null)
               }}
@@ -157,7 +162,10 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
                 inputMode="decimal"
                 value={start}
                 disabled={running}
-                onChange={(e) => setStart(clampSecondsInput(e.target.value, maxStartSeconds(videoSeconds)))}
+                onChange={(e) => {
+                  preview.stop()
+                  setStart(clampSecondsInput(e.target.value, maxStartSeconds(videoSeconds)))
+                }}
               />
               <button
                 disabled={running}
@@ -178,6 +186,7 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
                 value={end}
                 disabled={running}
                 onChange={(e) => {
+                  preview.stop()
                   setEndAuto(false)
                   setEnd(clampSecondsInput(e.target.value, maxTrimEnd(videoSeconds)))
                 }}
@@ -218,6 +227,13 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
                 {m.trim.start}
               </button>
             )}
+            {/* 瀏覽器讀不到影片長度代表播不了，這時不能預覽 */}
+            <button
+              disabled={!preview.active && (!valid || videoSeconds === null)}
+              onClick={() => (preview.active ? preview.stop() : preview.play(startSeconds, endSeconds))}
+            >
+              {preview.active ? m.trim.previewStop : m.trim.previewRange}
+            </button>
             {!valid && !running && <span className="error">{m.trim.rangeInvalid}</span>}
             {otherBusy && !running && <span className="hint">{m.common.busyElsewhere}</span>}
           </div>
