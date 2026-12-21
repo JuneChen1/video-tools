@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { trackFilesAdded, trackProcessStart } from '../analyticsEvents'
 import Dropzone from '../components/Dropzone'
 import Progress from '../components/Progress'
@@ -40,6 +40,11 @@ export default function GifTab({ otherBusy, setBusy }: Props) {
 
   const running = job.progress !== null
   const outputName = file ? `${baseName(file.name)}.gif` : ''
+  // ShareHint 與 ResultActions 靠傳入的物件沒變來避免重算，結果沒換就沿用同一份
+  const resultItems = useMemo(
+    () => (job.result ? [{ name: outputName, blob: job.result }] : []),
+    [outputName, job.result],
+  )
 
   function startJob() {
     if (!file) return
@@ -206,9 +211,9 @@ export default function GifTab({ otherBusy, setBusy }: Props) {
           <div className="card-head">
             <div className="card-head-text">
               <h2>{m.gif.resultTitle}</h2>
-              <ShareHint items={[{ name: outputName, blob: job.result }]} />
+              <ShareHint items={resultItems} />
             </div>
-            <ResultActions tool="gif" item={{ name: outputName, blob: job.result }} />
+            <ResultActions tool="gif" item={resultItems[0]} />
           </div>
           <p className="result-size">
             <span>{m.gif.sizeLabel}</span>

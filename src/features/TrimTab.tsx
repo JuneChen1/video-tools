@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { trackFilesAdded, trackProcessStart } from '../analyticsEvents'
 import Dropzone from '../components/Dropzone'
 import Progress from '../components/Progress'
@@ -47,6 +47,11 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
   const sourceUrl = useObjectUrl(file)
   const resultUrl = useObjectUrl(job.result)
   const preview = useRangePreview(videoRef)
+  // ShareHint 與 ResultActions 靠傳入的物件沒變來避免重算，結果沒換就沿用同一份
+  const resultItems = useMemo(
+    () => (job.result ? [{ name: outputName, blob: job.result }] : []),
+    [outputName, job.result],
+  )
 
   const running = job.progress !== null
   const startSeconds = start.trim() === '' ? 0 : Number(start)
@@ -248,9 +253,9 @@ export default function TrimTab({ otherBusy, setBusy }: Props) {
           <div className="card-head">
             <div className="card-head-text">
               <h2>{m.trim.resultTitle}</h2>
-              <ShareHint items={[{ name: outputName, blob: job.result }]} />
+              <ShareHint items={resultItems} />
             </div>
-            <ResultActions tool="trim" item={{ name: outputName, blob: job.result }} />
+            <ResultActions tool="trim" item={resultItems[0]} />
           </div>
           <p className="result-size">
             <span>{m.trim.sizeLabel}</span>
