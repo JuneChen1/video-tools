@@ -1,4 +1,5 @@
 import { FFmpeg, FFFSType } from '@ffmpeg/ffmpeg'
+import { safeInputExt } from './ffmpegArgs'
 import { MEMORY_FALLBACK_MAX_BYTES } from './limits'
 import { extensionOf, looksLikeOutOfMemory, VideoError } from './video'
 
@@ -147,7 +148,7 @@ export async function runVideoJob(options: JobOptions): Promise<Blob> {
     onProgress({ stage: 'run', ratio: 0 })
 
     // 輸入檔名固定成 input.<副檔名>，避免檔名裡的特殊字元干擾指令列
-    const ext = extensionOf(file.name) || 'mp4'
+    const ext = safeInputExt(extensionOf(file.name))
     const inputName = `input.${ext}`
     const output = `output.${outputExt}`
 

@@ -109,6 +109,14 @@ const COPY_CONTAINERS: Record<string, string> = {
 }
 
 /**
+ * ffmpeg 輸入檔名用的副檔名。副檔名來自使用者的檔名，只放行短的英數字，其他一律當成 mp4
+ * （ffmpeg 讀檔時看內容判斷格式，不靠副檔名）
+ */
+export function safeInputExt(ext: string): string {
+  return /^[a-z0-9]{1,5}$/.test(ext) ? ext : 'mp4'
+}
+
+/**
  * 輸出的副檔名與類型。快速模式不重新編碼，所以盡量沿用原本的容器（mp4、mov、mkv、webm）；
  * 其他（m4v、avi、3gp…）與精準模式一律輸出 mp4
  */

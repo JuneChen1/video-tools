@@ -7,6 +7,7 @@ import {
   isValidTrimRange,
   maxStartSeconds,
   maxTrimEnd,
+  safeInputExt,
   trimArgs,
   trimDuration,
   trimOutput,
@@ -152,6 +153,16 @@ describe('isValidTrimRange / trimDuration', () => {
     expect(trimDuration(0.1, 0.4)).toBe(0.3)
     expect(trimDuration(1.2, 3.5)).toBe(2.3)
     expect(trimDuration(2, null)).toBeNull()
+  })
+})
+
+describe('safeInputExt', () => {
+  it('一般副檔名原樣保留', () => {
+    for (const ext of ['mp4', 'mkv', '3gp', 'webm']) expect(safeInputExt(ext)).toBe(ext)
+  })
+
+  it('空字串、含空白或符號、過長：當成 mp4', () => {
+    for (const ext of ['', 'b c', 'a/b', 'final-cut', 'abcdef']) expect(safeInputExt(ext)).toBe('mp4')
   })
 })
 
