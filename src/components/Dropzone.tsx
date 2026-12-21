@@ -87,6 +87,8 @@ export default function Dropzone({ tool, label, onFile }: Props) {
           type="file"
           accept={ACCEPT_ATTR}
           hidden
+          // input.click() 的事件會冒泡回外層，擋掉才不會讓外層的 onClick 再點一次
+          onClick={(e) => e.stopPropagation()}
           onChange={(e) => {
             pick(e.target.files)
             e.target.value = ''
