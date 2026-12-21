@@ -37,7 +37,8 @@ export function useRangePreview(videoRef: RefObject<HTMLVideoElement | null>): R
       video.currentTime = range.end
     }
     // timeupdate 一秒只有幾次，只靠它會超過終點才停，所以播放中逐幀檢查；
-    // 分頁在背景時逐幀檢查會暫停，仍保留 timeupdate
+    // 分頁在背景時逐幀檢查會暫停，仍保留 timeupdate。
+    // 播到影片結尾（end 為 null）沒有要抓的終點，靠 pause 事件結束，不用逐幀檢查
     const tick = () => {
       checkEnd()
       if (!done) frame = requestAnimationFrame(tick)
@@ -54,7 +55,7 @@ export function useRangePreview(videoRef: RefObject<HTMLVideoElement | null>): R
     video.addEventListener('timeupdate', checkEnd)
     video.addEventListener('pause', onPause)
     video.addEventListener('seeking', onSeeking)
-    frame = requestAnimationFrame(tick)
+    if (range.end !== null) frame = requestAnimationFrame(tick)
     return () => {
       done = true
       cancelAnimationFrame(frame)
