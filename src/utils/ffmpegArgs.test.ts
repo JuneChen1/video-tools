@@ -136,6 +136,12 @@ describe('isValidTrimRange / trimDuration', () => {
     expect(isValidTrimRange(0, null)).toBe(true)
   })
 
+  it('片段長度取到 0.1 後是 0：無效', () => {
+    expect(isValidTrimRange(0, 1e-9)).toBe(false)
+    expect(isValidTrimRange(1, 1.04)).toBe(false)
+    expect(isValidTrimRange(0.2, 0.3)).toBe(true)
+  })
+
   it('起點不能是負數或非數字', () => {
     expect(isValidTrimRange(-1, 5)).toBe(false)
     expect(isValidTrimRange(NaN, 5)).toBe(false)

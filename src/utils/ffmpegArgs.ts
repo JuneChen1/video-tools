@@ -87,9 +87,13 @@ export interface TrimOptions {
   end: number | null
 }
 
-/** 起點與終點是否構成有效片段（沒有終點代表到結尾，一定有效） */
+/**
+ * 起點與終點是否構成有效片段（沒有終點代表到結尾，一定有效）。
+ * 片段長度取到 0.1 後要大於 0：輸入框接受 1e-9 這種寫法，只比大小的話會把 -t 0 交給 ffmpeg
+ */
 export function isValidTrimRange(start: number, end: number | null): boolean {
-  return Number.isFinite(start) && start >= 0 && (end === null || (Number.isFinite(end) && end > start))
+  if (!Number.isFinite(start) || start < 0) return false
+  return end === null || (Number.isFinite(end) && Math.round((end - start) * 10) > 0)
 }
 
 /** 片段長度（秒，取到 0.1，避免浮點誤差）；終點未知時為 null */
