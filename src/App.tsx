@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import AnalyticsConsent from './components/AnalyticsConsent'
+import SiteFooter from './components/SiteFooter'
 import GifTab from './features/GifTab'
 import FrameTab from './features/FrameTab'
 import TrimTab from './features/TrimTab'
@@ -107,7 +107,7 @@ function App() {
         <FrameTab />
       </div>
 
-      <AnalyticsConsent />
+      <SiteFooter />
     </main>
   )
 }
