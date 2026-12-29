@@ -7,6 +7,11 @@
 
 ---
 
+## 畫面
+<img width="1312" height="770" alt="畫面" src="https://github.com/user-attachments/assets/d8866964-f45c-4adb-acb2-35717cd54708" />
+
+---
+
 ## 主要功能 (Features)
 
 ### 影片轉 GIF (Video to GIF)
